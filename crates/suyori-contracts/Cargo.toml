@@ -1,0 +1,26 @@
+[package]
+name = "suyori-contracts"
+description = "Generated Protobuf and ConnectRPC v1 contracts for Suyori."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+
+[features]
+default = ["json", "server", "client"]
+json = ["buffa/json", "buffa-types/json", "connectrpc/json"]
+server = ["connectrpc/server"]
+client = ["connectrpc/client"]
+tls = ["connectrpc/tls"]
+axum = ["connectrpc/axum"]
+
+[dependencies]
+buffa = { workspace = true }
+buffa-types = { workspace = true }
+connectrpc = { workspace = true }
+serde = { workspace = true }
+
+[build-dependencies]
+connectrpc-build = { workspace = true }

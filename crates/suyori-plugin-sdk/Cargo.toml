@@ -1,0 +1,20 @@
+[package]
+name = "suyori-plugin-sdk"
+description = "Runtime helpers and contract conformance harness for Suyori Rust plugins."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+
+[dependencies]
+buffa = { workspace = true }
+buffa-types = { workspace = true }
+connectrpc = { workspace = true, features = ["json", "server", "client"] }
+http = { workspace = true }
+semver = { workspace = true }
+suyori-contracts = { path = "../suyori-contracts" }
+thiserror = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
