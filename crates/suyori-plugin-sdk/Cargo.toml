@@ -14,7 +14,7 @@ buffa-types = { workspace = true }
 connectrpc = { workspace = true, features = ["json", "server", "client"] }
 http = { workspace = true }
 semver = { workspace = true }
-suyori-contracts = { path = "../suyori-contracts" }
+suyori-contracts = { version = "0.1.0", path = "../suyori-contracts" }
 thiserror = { workspace = true }
 tokio = { workspace = true }
 tracing = { workspace = true }
