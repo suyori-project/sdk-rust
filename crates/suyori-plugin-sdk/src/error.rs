@@ -22,6 +22,10 @@ pub enum SdkError {
     #[error("server bind/serve error: {0}")]
     Server(String),
 
+    /// Failed to configure or construct an HTTP/TLS RPC client.
+    #[error("client transport error: {0}")]
+    Client(String),
+
     /// Plugin failed contract conformance verification.
     #[error("plugin conformance failure: {0}")]
     Conformance(String),
