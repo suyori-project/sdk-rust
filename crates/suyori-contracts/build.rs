@@ -21,7 +21,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     connectrpc_build::Config::new()
         .descriptor_set("descriptor.bin")
         .files(PROTO_FILES)
-        .generate_json(true)
+        .generate_json(cfg!(feature = "json"))
         .emit_register_fn(true)
         .gate_client_feature(true)
         .client_feature_name("client")
