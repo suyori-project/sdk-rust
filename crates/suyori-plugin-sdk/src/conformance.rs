@@ -1,5 +1,9 @@
 //! Reusable contract conformance test harness for Suyori plugins.
 
+mod media;
+
+pub use media::MediaFixtures;
+
 use std::collections::HashSet;
 use std::net::SocketAddr;
 
@@ -17,17 +21,15 @@ use suyori_contracts::suyori::plugin::v1::{
     CatalogPluginServiceClient, GetIdentityCapabilitiesRequest, GetImportExportCapabilitiesRequest,
     GetIndexerCapabilitiesRequest, GetLibraryCapabilitiesRequest, GetManifestRequest,
     GetManifestResponseView, GetMappingCapabilitiesRequest, GetMetadataCapabilitiesRequest,
-    GetNotificationCapabilitiesRequest, GetPlaybackSegmentsRequest, GetPresenceCapabilitiesRequest,
-    GetRateLimitStatusRequest, GetRecommendationCapabilitiesRequest,
-    GetReleaseIntelligenceCapabilitiesRequest, GetSourceCapabilitiesRequest,
-    GetStorageCapabilitiesRequest, GetTransformCapabilitiesRequest, HealthCheckRequest,
-    IdentityPluginServiceClient, ImportExportPluginServiceClient, IndexerPluginServiceClient,
-    LibraryPluginServiceClient, ListCatalogDefinitionsRequest, MappingPluginServiceClient,
-    MetadataPluginServiceClient, NotificationsPluginServiceClient,
-    PlaybackEnrichmentPluginServiceClient, PlaybackTransformPluginServiceClient, PluginCategory,
-    PluginServiceClient, PresencePluginServiceClient, RecommendationPluginServiceClient,
-    ReleaseIntelligencePluginServiceClient, SearchSubtitlesRequest, SourcePluginServiceClient,
-    StoragePluginServiceClient, SubtitlesPluginServiceClient, ValidateConfigRequest,
+    GetNotificationCapabilitiesRequest, GetPresenceCapabilitiesRequest, GetRateLimitStatusRequest,
+    GetRecommendationCapabilitiesRequest, GetReleaseIntelligenceCapabilitiesRequest,
+    GetStorageCapabilitiesRequest, HealthCheckRequest, IdentityPluginServiceClient,
+    ImportExportPluginServiceClient, IndexerPluginServiceClient, LibraryPluginServiceClient,
+    ListCatalogDefinitionsRequest, MappingPluginServiceClient, MetadataPluginServiceClient,
+    NotificationsPluginServiceClient, PluginCategory, PluginServiceClient,
+    PresencePluginServiceClient, RecommendationPluginServiceClient,
+    ReleaseIntelligencePluginServiceClient, SearchSubtitlesRequest, StoragePluginServiceClient,
+    SubtitlesPluginServiceClient, ValidateConfigRequest,
 };
 
 use crate::SdkError;
@@ -37,12 +39,20 @@ use crate::manifest::validate_identifier;
 /// Run base `PluginService` and declared-category conformance assertions directly against
 /// a `Router` in-memory (exercises full ConnectRPC framing and Protobuf serialization).
 pub async fn assert_plugin_conformance(router: Router) -> Result<(), SdkError> {
+    assert_plugin_conformance_with_media(router, &MediaFixtures::default()).await
+}
+
+/// Exercise a router with explicit media fixtures, including session cleanup.
+pub async fn assert_plugin_conformance_with_media(
+    router: Router,
+    fixtures: &MediaFixtures,
+) -> Result<(), SdkError> {
     let transport = ServiceTransport::new(ConnectRpcService::new(router));
     let base_uri: Uri = "http://localhost"
         .parse()
         .map_err(|err| SdkError::Conformance(format!("invalid synthetic URI: {err}")))?;
     let config = ClientConfig::new(base_uri).with_protocol(Protocol::Connect);
-    run_conformance_checks(transport, config).await
+    run_conformance_checks(transport, config, fixtures).await
 }
 
 /// Run conformance assertions over a live loopback TCP endpoint (`http://<addr>`).
@@ -56,12 +66,25 @@ pub async fn assert_plugin_conformance_tcp(addr: SocketAddr) -> Result<(), SdkEr
 /// Run conformance assertions against any HTTP/HTTPS URI, including path-prefixed
 /// multiplexed endpoints such as `http://127.0.0.1:50051/plugins/storage_local`.
 pub async fn assert_plugin_conformance_uri(base_uri: &Uri) -> Result<(), SdkError> {
-    let transport = build_http_client(base_uri)?;
-    let config = ClientConfig::new(base_uri.clone()).with_protocol(Protocol::Connect);
-    run_conformance_checks(transport, config).await
+    assert_plugin_conformance_uri_with_media(base_uri, &MediaFixtures::default()).await
 }
 
-async fn run_conformance_checks<T>(transport: T, config: ClientConfig) -> Result<(), SdkError>
+/// Run conformance checks against an HTTP(S) endpoint with known-good test media.
+/// Only pass fixtures intended for this endpoint. Transform probes start real sessions.
+pub async fn assert_plugin_conformance_uri_with_media(
+    base_uri: &Uri,
+    fixtures: &MediaFixtures,
+) -> Result<(), SdkError> {
+    let transport = build_http_client(base_uri)?;
+    let config = ClientConfig::new(base_uri.clone()).with_protocol(Protocol::Connect);
+    run_conformance_checks(transport, config, fixtures).await
+}
+
+async fn run_conformance_checks<T>(
+    transport: T,
+    config: ClientConfig,
+    fixtures: &MediaFixtures,
+) -> Result<(), SdkError>
 where
     T: ClientTransport,
     <T::ResponseBody as suyori_contracts::connectrpc::http_body::Body>::Error:
@@ -73,7 +96,7 @@ where
     let manifest = client
         .get_manifest(GetManifestRequest::default())
         .await
-        .map_err(|err| SdkError::Conformance(format!("GetManifest failed: {err}")))?
+        .map_err(|err| SdkError::Conformance(format!("GetManifest failed: {:?}", err.code)))?
         .into_view()
         .to_owned_message()
         .manifest
@@ -135,7 +158,7 @@ where
     let health = client
         .health_check(HealthCheckRequest::default())
         .await
-        .map_err(|err| SdkError::Conformance(format!("HealthCheck failed: {err}")))?
+        .map_err(|err| SdkError::Conformance(format!("HealthCheck failed: {:?}", err.code)))?
         .into_view()
         .to_owned_message();
     if health.state == EnumValue::from(HealthState::HEALTH_STATE_UNSPECIFIED) {
@@ -153,7 +176,7 @@ where
     let validation = client
         .validate_config(ValidateConfigRequest::default())
         .await
-        .map_err(|err| SdkError::Conformance(format!("ValidateConfig failed: {err}")))?
+        .map_err(|err| SdkError::Conformance(format!("ValidateConfig failed: {:?}", err.code)))?
         .into_view()
         .to_owned_message();
     if validation.valid && !validation.errors.is_empty() {
@@ -171,7 +194,7 @@ where
     let limits = client
         .get_rate_limit_status(GetRateLimitStatusRequest::default())
         .await
-        .map_err(|err| SdkError::Conformance(format!("GetRateLimitStatus failed: {err}")))?
+        .map_err(|err| SdkError::Conformance(format!("GetRateLimitStatus failed: {:?}", err.code)))?
         .into_view()
         .to_owned_message();
     for bucket in &limits.buckets {
@@ -210,15 +233,16 @@ where
         Err(err) if err.code == ErrorCode::Unimplemented => {}
         Err(err) => {
             return Err(SdkError::Conformance(format!(
-                "unknown RPC procedure returned {:?} instead of Unimplemented: {err}",
+                "unknown RPC procedure returned {:?} instead of Unimplemented",
                 err.code
             )));
         }
     }
 
     // 6. Every declared manifest category must have its service registered and reachable
+    fixtures.check_categories(&declared_categories)?;
     for category in declared_categories {
-        probe_declared_category(&transport, &config, category).await?;
+        probe_declared_category(&transport, &config, category, fixtures).await?;
     }
 
     Ok(())
@@ -228,6 +252,7 @@ async fn probe_declared_category<T>(
     transport: &T,
     config: &ClientConfig,
     category: PluginCategory,
+    fixtures: &MediaFixtures,
 ) -> Result<(), SdkError>
 where
     T: ClientTransport,
@@ -285,11 +310,9 @@ where
                     category_probe_err(category, "GetReleaseIntelligenceCapabilities", err)
                 })
         }
-        PluginCategory::PLUGIN_CATEGORY_SOURCE => SourcePluginServiceClient::new(t, c)
-            .get_source_capabilities(GetSourceCapabilitiesRequest::default())
-            .await
-            .map(|_| ())
-            .map_err(|err| category_probe_err(category, "GetSourceCapabilities", err)),
+        PluginCategory::PLUGIN_CATEGORY_SOURCE => {
+            media::source(t, c, fixtures.prewarm.as_ref()).await
+        }
         PluginCategory::PLUGIN_CATEGORY_STORAGE => StoragePluginServiceClient::new(t, c)
             .get_storage_capabilities(GetStorageCapabilitiesRequest::default())
             .await
@@ -308,23 +331,10 @@ where
             }
         }
         PluginCategory::PLUGIN_CATEGORY_PLAYBACK_ENRICHMENT => {
-            match PlaybackEnrichmentPluginServiceClient::new(t, c)
-                .get_playback_segments(GetPlaybackSegmentsRequest::default())
-                .await
-            {
-                Ok(_) => Ok(()),
-                Err(err) if err.code == ErrorCode::Unimplemented => {
-                    Err(category_probe_err(category, "GetPlaybackSegments", err))
-                }
-                Err(_) => Ok(()),
-            }
+            media::enrichment(t, c, fixtures.trickplay.as_ref()).await
         }
         PluginCategory::PLUGIN_CATEGORY_PLAYBACK_TRANSFORM => {
-            PlaybackTransformPluginServiceClient::new(t, c)
-                .get_transform_capabilities(GetTransformCapabilitiesRequest::default())
-                .await
-                .map(|_| ())
-                .map_err(|err| category_probe_err(category, "GetTransformCapabilities", err))
+            media::transform(t, c, fixtures.transform.as_ref()).await
         }
         PluginCategory::PLUGIN_CATEGORY_NOTIFICATIONS => {
             NotificationsPluginServiceClient::new(t, c)
@@ -355,6 +365,7 @@ fn category_probe_err(
     err: suyori_contracts::connectrpc::ConnectError,
 ) -> SdkError {
     SdkError::Conformance(format!(
-        "manifest declares {category:?} but capability probe `{rpc_name}` failed: {err}"
+        "manifest declares {category:?} but capability probe `{rpc_name}` failed: {:?}",
+        err.code
     ))
 }
