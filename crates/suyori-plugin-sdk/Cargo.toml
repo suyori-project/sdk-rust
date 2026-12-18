@@ -9,12 +9,16 @@ repository.workspace = true
 homepage.workspace = true
 
 [dependencies]
+axum = { workspace = true }
 buffa = { workspace = true }
 buffa-types = { workspace = true }
-connectrpc = { workspace = true, features = ["json", "server", "client"] }
+connectrpc = { workspace = true, features = ["json", "server", "client", "axum", "client-tls"] }
 http = { workspace = true }
+rustls = { workspace = true }
 semver = { workspace = true }
-suyori-contracts = { version = "0.1.0", path = "../suyori-contracts" }
+serde_json = { workspace = true }
+suyori-contracts = { version = "0.1.0", path = "../suyori-contracts", features = ["axum", "tls"] }
 thiserror = { workspace = true }
 tokio = { workspace = true }
 tracing = { workspace = true }
+webpki-roots = { workspace = true }

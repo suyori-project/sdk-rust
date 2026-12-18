@@ -5,7 +5,7 @@ Official Rust bindings and plugin authoring toolkit for [Suyori](https://github.
 ## Crates
 
 - `suyori-contracts` — Generated Protobuf and ConnectRPC v1 messages, service traits, and clients built from a precompiled `FileDescriptorSet` of [`suyori-project/contracts`](https://github.com/suyori-project/contracts) (no `protoc` or `buf` installation required).
-- `suyori-plugin-sdk` — Ergonomic runtime helpers (`ManifestBuilder`, `PluginLifecycle`, `PluginServer`, redacted `read_secret_file`) and an in-memory / TCP contract conformance test harness (`assert_plugin_conformance`).
+- `suyori-plugin-sdk` — Runtime helpers (`ManifestBuilder`, `PluginLifecycle`, `PluginServer` with Axum + `/healthz` and custom HTTP route mounting, HTTP/TLS client helpers, redacted `read_secret_file`) and an in-memory / TCP / path-prefixed contract conformance test harness (`assert_plugin_conformance`, `assert_plugin_conformance_uri`).
 
 ## Quickstart
 
