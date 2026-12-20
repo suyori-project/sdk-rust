@@ -245,5 +245,11 @@ impl PlaybackTransformPluginService for MediaPlugin {
         Ok(Response::new(StopTransformSessionResponse::default()))
     }
 
+    unused!(probe_media, ProbeMediaRequest, ProbeMediaResponse);
+    unused!(
+        generate_trickplay,
+        GenerateTrickplayRequest,
+        GenerateTrickplayResponse
+    );
     unused!(plan_transform, PlanTransformRequest, PlanTransformResponse);
 }

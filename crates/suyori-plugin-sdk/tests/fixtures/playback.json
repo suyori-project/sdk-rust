@@ -1,0 +1,401 @@
+{
+  "/suyori.api.v1.ProfileService/UpdateProfile": {
+    "request": {
+      "profileId": "p",
+      "playbackPreferences": {
+        "streamSelectionMode": "STREAM_SELECTION_MODE_ALWAYS_CHOOSE"
+      }
+    },
+    "requestHex": "0a017022023802",
+    "response": {
+      "profile": {
+        "profileId": "p",
+        "playbackPreferences": {
+          "streamSelectionMode": "STREAM_SELECTION_MODE_ALWAYS_CHOOSE"
+        }
+      }
+    },
+    "responseHex": "0a070a01702a023802"
+  },
+  "/suyori.api.v1.ProfileService/UpdatePlaybackPreferences": {
+    "request": {
+      "profileId": "p",
+      "preferences": {
+        "streamSelectionMode": "STREAM_SELECTION_MODE_AUTO_BEST"
+      }
+    },
+    "requestHex": "0a017012023801",
+    "response": {
+      "profile": {
+        "profileId": "p",
+        "playbackPreferences": {
+          "streamSelectionMode": "STREAM_SELECTION_MODE_AUTO_BEST"
+        }
+      }
+    },
+    "responseHex": "0a070a01702a023801"
+  },
+  "/suyori.api.v1.PlaybackService/ListPlaybackOptions": {
+    "request": {
+      "profileId": "p",
+      "canonicalMediaId": "m",
+      "canonicalEpisodeId": "e",
+      "client": {
+        "platform": "tv",
+        "videoCodecs": [
+          "av1"
+        ]
+      },
+      "bypassDiscoveryCache": true
+    },
+    "requestHex": "0a017012016d1a01652209120274762a036176312801",
+    "response": {
+      "options": [
+        {
+          "optionId": "a",
+          "audioLanguages": [
+            "ja",
+            "en"
+          ],
+          "subtitleLanguages": [
+            "en"
+          ],
+          "releaseGroup": "Group",
+          "revisionTag": "v3",
+          "dolbyVisionProfile": "DOLBY_VISION_PROFILE_DV_HDR10",
+          "perEpisodeSizeBytes": "4294967297",
+          "isSeasonPack": true,
+          "mergedIndexerIds": [
+            "a",
+            "b"
+          ],
+          "contentIdentity": "release",
+          "bitDepth": 10,
+          "sourceTier": "bluray",
+          "bitrateKbps": 11000,
+          "tags": [
+            "dual_audio"
+          ],
+          "hdrProfile": "HDR_PROFILE_DOLBY_VISION",
+          "cacheProgress": {
+            "state": "CACHE_STATE_CACHING",
+            "progressPercent": 0,
+            "retryAfterSeconds": 4
+          },
+          "acquisitionAllowed": true
+        }
+      ],
+      "trace": {
+        "traceId": "t"
+      }
+    },
+    "responseHex": "0a660a0161580472026a617202656e7a02656e82010547726f75708a0102763390010298018180808010a00101aa010161aa010162b2010772656c65617365b8010ac20106626c75726179c801f855d2010a6475616c5f617564696fda0106080210001804e0010112030a0174"
+  },
+  "/suyori.api.v1.PlaybackService/ResolvePlayback": {
+    "request": {
+      "profileId": "p",
+      "canonicalMediaId": "m",
+      "canonicalEpisodeId": "e",
+      "client": {
+        "platform": "tv",
+        "videoCodecs": [
+          "av1"
+        ]
+      },
+      "preferredOptionId": "a",
+      "excludeOptionIds": [
+        "b",
+        "c"
+      ],
+      "bypassDiscoveryCache": true,
+      "acquireUncached": true,
+      "acquisitionSessionId": "x"
+    },
+    "requestHex": "0a017012016d1a01652209120274762a036176312a0161320162320163380140014a0178",
+    "response": {
+      "selectedOptionId": "a",
+      "cacheProgress": {
+        "state": "CACHE_STATE_CACHING",
+        "progressPercent": 0,
+        "retryAfterSeconds": 4
+      },
+      "acquisitionSessionId": "x",
+      "acquisitionExpiresAt": "2027-01-01T01:00:00Z"
+    },
+    "responseHex": "5201615a060802100018046201786a060890f5dbd906"
+  },
+  "/suyori.api.v1.PlaybackService/ReportPlaybackFailure": {
+    "request": {
+      "profileId": "p",
+      "playbackSessionId": "s",
+      "reason": "PLAYBACK_FAILURE_REASON_DECODE",
+      "excludeOptionIds": [
+        "b"
+      ]
+    },
+    "requestHex": "0a01701201731802220162",
+    "response": {
+      "playback": {
+        "primaryStream": {
+          "sessionId": "s2"
+        },
+        "selectedOptionId": "c"
+      }
+    },
+    "responseHex": "0a090a040a027332520163"
+  },
+  "/suyori.api.v1.MediaService/GetAiringSchedule": {
+    "request": {
+      "startAt": "2027-01-01T00:00:00Z",
+      "endAt": "2027-01-02T00:00:00Z",
+      "domain": "MEDIA_DOMAIN_ANIME",
+      "profileId": "p",
+      "page": {
+        "pageSize": 10
+      }
+    },
+    "requestHex": "0a060880d9dbd90612060880fce0d90618012201702a02080a",
+    "response": {
+      "entries": [
+        {
+          "media": {
+            "ref": {
+              "canonicalId": "m",
+              "domain": "MEDIA_DOMAIN_ANIME"
+            },
+            "metadata": {
+              "backdropUrl": "https://art.example.test/w",
+              "nextAiringEpisode": 7,
+              "nextAiringAt": "2027-01-01T01:00:00Z"
+            },
+            "profileEntry": {
+              "profileId": "p",
+              "status": "WATCH_STATUS_WATCHING",
+              "progressCount": 6
+            }
+          },
+          "episode": {
+            "episodeRef": {
+              "canonicalMediaId": "m",
+              "canonicalEpisodeId": "e",
+              "episodeNumber": 7
+            },
+            "airedAt": "2027-01-01T01:00:00Z",
+            "stillUrl": "https://art.example.test/e",
+            "isFiller": false,
+            "isRecap": true
+          }
+        }
+      ],
+      "page": {
+        "nextPageToken": "next"
+      }
+    },
+    "responseHex": "0a710a3b0a050a016d100112299a011a68747470733a2f2f6172742e6578616d706c652e746573742f77a00107aa01060890f5dbd9061a070a01701801200612320a080a016512016d280722060890f5dbd9063a1a68747470733a2f2f6172742e6578616d706c652e746573742f654000480112060a046e657874"
+  },
+  "/suyori.plugin.v1.IndexerPluginService/SearchByIds": {
+    "request": {
+      "media": {
+        "canonicalId": "m",
+        "domain": "MEDIA_DOMAIN_ANIME"
+      }
+    },
+    "requestHex": "0a050a016d1001",
+    "response": {
+      "candidates": [
+        {
+          "candidateId": "c",
+          "title": "Title",
+          "protocol": "RELEASE_PROTOCOL_HTTP_DIRECT",
+          "audioLanguages": [
+            "ja",
+            "en"
+          ],
+          "subtitleLanguages": [
+            "en"
+          ],
+          "releaseGroup": "Group",
+          "revisionTag": "v3",
+          "dolbyVisionProfile": "DOLBY_VISION_PROFILE_DV_HDR10",
+          "perEpisodeSizeBytes": "4294967297",
+          "isSeasonPack": true,
+          "mergedIndexerIds": [
+            "a",
+            "b"
+          ],
+          "contentIdentity": "release",
+          "bitDepth": 10,
+          "sourceTier": "bluray",
+          "bitrateKbps": 11000,
+          "tags": [
+            "dual_audio"
+          ],
+          "hdrProfile": "HDR_PROFILE_DOLBY_VISION"
+        }
+      ]
+    },
+    "responseHex": "0a640a016312055469746c65180372026a617202656e7a02656e82010547726f75708a0102763390010298018180808010a00101aa010161aa010162b2010772656c65617365b8010ac20106626c75726179c801f855d2010a6475616c5f617564696fd80104"
+  },
+  "/suyori.plugin.v1.SourcePluginService/GetSourceCapabilities": {
+    "request": {},
+    "requestHex": "",
+    "response": {
+      "capabilities": {
+        "supportsUncachedAcquisition": true,
+        "supportsAsyncAcquisition": true
+      }
+    },
+    "responseHex": "0a0428013801"
+  },
+  "/suyori.plugin.v1.SourcePluginService/CheckAvailability": {
+    "request": {
+      "candidates": [
+        {
+          "candidateId": "c"
+        }
+      ]
+    },
+    "requestHex": "0a030a0163",
+    "response": {
+      "items": [
+        {
+          "candidateId": "c",
+          "cacheProgress": {
+            "state": "CACHE_STATE_QUEUED",
+            "retryAfterSeconds": 3
+          }
+        }
+      ]
+    },
+    "responseHex": "0a090a01632a0408011803"
+  },
+  "/suyori.plugin.v1.SourcePluginService/ResolveStream": {
+    "request": {
+      "candidate": {
+        "candidateId": "c"
+      },
+      "allowUncached": true,
+      "acquisitionKey": "k",
+      "acquisitionSessionId": "slot"
+    },
+    "requestHex": "0a030a0163180132016b3a04736c6f74",
+    "response": {
+      "cacheProgress": {
+        "state": "CACHE_STATE_CACHING",
+        "progressPercent": 0,
+        "retryAfterSeconds": 4
+      },
+      "acquisitionSessionId": "slot",
+      "acquisitionExpiresAt": "2027-01-01T01:00:00Z"
+    },
+    "responseHex": "12060802100018041a04736c6f7422060890f5dbd906"
+  },
+  "/suyori.plugin.v1.SubtitlesPluginService/SearchSubtitles": {
+    "request": {
+      "media": {
+        "canonicalId": "m",
+        "domain": "MEDIA_DOMAIN_ANIME"
+      },
+      "fileName": "episode.mkv",
+      "fileHash": "123456789abcdef0"
+    },
+    "requestHex": "0a050a016d1001221031323334353637383961626364656630320b657069736f64652e6d6b76",
+    "response": {
+      "tracks": [
+        {
+          "trackId": "a",
+          "format": "ass"
+        }
+      ]
+    },
+    "responseHex": "0a080a01612203617373"
+  },
+  "/suyori.plugin.v1.PlaybackTransformPluginService/GetTransformCapabilities": {
+    "request": {},
+    "requestHex": "",
+    "response": {
+      "capabilities": {
+        "supportsProbeMedia": true,
+        "supportsGenerateTrickplay": true
+      }
+    },
+    "responseHex": "0a0448015001"
+  },
+  "/suyori.plugin.v1.PlaybackTransformPluginService/ProbeMedia": {
+    "request": {
+      "sourceStream": {
+        "sessionId": "s",
+        "streamUrl": "https://media.example.test/source",
+        "supportsByteRange": true
+      }
+    },
+    "requestHex": "0a280a01731a2168747470733a2f2f6d656469612e6578616d706c652e746573742f736f757263656001",
+    "response": {
+      "container": "mkv",
+      "durationSeconds": 90.5,
+      "videoCodec": "hevc",
+      "width": 1280,
+      "height": 720,
+      "bitDepth": 10,
+      "hdrProfile": "HDR_PROFILE_DOLBY_VISION",
+      "dolbyVisionProfile": "DOLBY_VISION_PROFILE_DV_ONLY",
+      "audioTracks": [
+        {
+          "streamIndex": 1,
+          "codec": "aac",
+          "channels": 2,
+          "language": "ja",
+          "title": "Original",
+          "isDefault": true
+        },
+        {
+          "streamIndex": 2,
+          "codec": "opus"
+        }
+      ],
+      "subtitleTracks": [
+        {
+          "streamIndex": 3,
+          "codec": "ass",
+          "language": "en",
+          "title": "Signs",
+          "forced": true,
+          "isDefault": true,
+          "hearingImpaired": true
+        }
+      ],
+      "attachmentCount": 2,
+      "embeddedFontCount": 1
+    },
+    "responseHex": "0a036d6b76110000000000a056401a046865766320800a28d005300a380440014a1908011203616163180222026a612a084f726967696e616c30014a08080212046f7075735218080312036173731a02656e22055369676e7328013001380158026001"
+  },
+  "/suyori.plugin.v1.PlaybackTransformPluginService/GenerateTrickplay": {
+    "request": {
+      "sourceStream": {
+        "sessionId": "s",
+        "streamUrl": "https://media.example.test/source",
+        "supportsByteRange": true
+      },
+      "intervalSeconds": 5,
+      "tileWidth": 160,
+      "tileHeight": 90
+    },
+    "requestHex": "0a280a01731a2168747470733a2f2f6d656469612e6578616d706c652e746573742f736f757263656001100518a001205a",
+    "response": {
+      "transformSessionId": "preview",
+      "trickplay": {
+        "intervalSeconds": 5,
+        "tileWidth": 160,
+        "tileHeight": 90,
+        "columns": 5,
+        "rows": 4,
+        "spriteUrls": [
+          "https://media.example.test/sheet.jpg"
+        ],
+        "vttUrl": "https://media.example.test/cues.vtt"
+      },
+      "expiresAt": "2027-01-01T01:00:00Z"
+    },
+    "responseHex": "0a07707265766965771256080510a001185a20052804322468747470733a2f2f6d656469612e6578616d706c652e746573742f73686565742e6a70673a2368747470733a2f2f6d656469612e6578616d706c652e746573742f637565732e7674741a060890f5dbd906"
+  }
+}
