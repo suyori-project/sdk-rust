@@ -11,6 +11,7 @@ const PROTO_FILES: &[&str] = &[
     "suyori/plugin/v1/source.proto",
     "suyori/plugin/v1/playback.proto",
     "suyori/plugin/v1/social.proto",
+    "suyori/api/v1/discovery.proto",
     "suyori/api/v1/public.proto",
     "suyori/ops/v1/ops.proto",
 ];
