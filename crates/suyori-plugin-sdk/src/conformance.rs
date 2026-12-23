@@ -1,5 +1,6 @@
 //! Reusable contract conformance test harness for Suyori plugins.
 
+mod capabilities;
 mod media;
 
 pub use media::MediaFixtures;
@@ -19,17 +20,14 @@ use suyori_contracts::connectrpc::{ConnectRpcService, ErrorCode, Protocol, Route
 use suyori_contracts::suyori::common::v1::HealthState;
 use suyori_contracts::suyori::plugin::v1::{
     CatalogPluginServiceClient, GetIdentityCapabilitiesRequest, GetImportExportCapabilitiesRequest,
-    GetIndexerCapabilitiesRequest, GetLibraryCapabilitiesRequest, GetManifestRequest,
-    GetManifestResponseView, GetMappingCapabilitiesRequest, GetMetadataCapabilitiesRequest,
-    GetNotificationCapabilitiesRequest, GetPresenceCapabilitiesRequest, GetRateLimitStatusRequest,
-    GetRecommendationCapabilitiesRequest, GetReleaseIntelligenceCapabilitiesRequest,
-    GetStorageCapabilitiesRequest, GetSubtitleCapabilitiesRequest, HealthCheckRequest,
+    GetIndexerCapabilitiesRequest, GetManifestRequest, GetManifestResponseView,
+    GetMappingCapabilitiesRequest, GetNotificationCapabilitiesRequest,
+    GetPresenceCapabilitiesRequest, GetRateLimitStatusRequest,
+    GetReleaseIntelligenceCapabilitiesRequest, GetStorageCapabilitiesRequest, HealthCheckRequest,
     IdentityPluginServiceClient, ImportExportPluginServiceClient, IndexerPluginServiceClient,
-    LibraryPluginServiceClient, ListCatalogDefinitionsRequest, MappingPluginServiceClient,
-    MetadataPluginServiceClient, NotificationsPluginServiceClient, PluginCategory,
-    PluginServiceClient, PresencePluginServiceClient, RecommendationPluginServiceClient,
-    ReleaseIntelligencePluginServiceClient, StoragePluginServiceClient,
-    SubtitlesPluginServiceClient, ValidateConfigRequest,
+    ListCatalogDefinitionsRequest, MappingPluginServiceClient, NotificationsPluginServiceClient,
+    PluginCategory, PluginServiceClient, PresencePluginServiceClient,
+    ReleaseIntelligencePluginServiceClient, StoragePluginServiceClient, ValidateConfigRequest,
 };
 
 use crate::SdkError;
@@ -267,16 +265,8 @@ where
             .await
             .map(|_| ())
             .map_err(|err| category_probe_err(category, "GetIdentityCapabilities", err)),
-        PluginCategory::PLUGIN_CATEGORY_LIBRARY => LibraryPluginServiceClient::new(t, c)
-            .get_library_capabilities(GetLibraryCapabilitiesRequest::default())
-            .await
-            .map(|_| ())
-            .map_err(|err| category_probe_err(category, "GetLibraryCapabilities", err)),
-        PluginCategory::PLUGIN_CATEGORY_METADATA => MetadataPluginServiceClient::new(t, c)
-            .get_metadata_capabilities(GetMetadataCapabilitiesRequest::default())
-            .await
-            .map(|_| ())
-            .map_err(|err| category_probe_err(category, "GetMetadataCapabilities", err)),
+        PluginCategory::PLUGIN_CATEGORY_LIBRARY => capabilities::library(t, c).await,
+        PluginCategory::PLUGIN_CATEGORY_METADATA => capabilities::metadata(t, c).await,
         PluginCategory::PLUGIN_CATEGORY_MAPPING => MappingPluginServiceClient::new(t, c)
             .get_mapping_capabilities(GetMappingCapabilitiesRequest::default())
             .await
@@ -287,13 +277,7 @@ where
             .await
             .map(|_| ())
             .map_err(|err| category_probe_err(category, "ListCatalogDefinitions", err)),
-        PluginCategory::PLUGIN_CATEGORY_RECOMMENDATION => {
-            RecommendationPluginServiceClient::new(t, c)
-                .get_recommendation_capabilities(GetRecommendationCapabilitiesRequest::default())
-                .await
-                .map(|_| ())
-                .map_err(|err| category_probe_err(category, "GetRecommendationCapabilities", err))
-        }
+        PluginCategory::PLUGIN_CATEGORY_RECOMMENDATION => capabilities::recommendation(t, c).await,
         PluginCategory::PLUGIN_CATEGORY_INDEXER => IndexerPluginServiceClient::new(t, c)
             .get_indexer_capabilities(GetIndexerCapabilitiesRequest::default())
             .await
@@ -318,20 +302,7 @@ where
             .await
             .map(|_| ())
             .map_err(|err| category_probe_err(category, "GetStorageCapabilities", err)),
-        PluginCategory::PLUGIN_CATEGORY_SUBTITLES => {
-            let resp = SubtitlesPluginServiceClient::new(t, c)
-                .get_subtitle_capabilities(GetSubtitleCapabilitiesRequest::default())
-                .await
-                .map_err(|err| category_probe_err(category, "GetSubtitleCapabilities", err))?
-                .into_view()
-                .to_owned_message();
-            if !resp.capabilities.is_set() {
-                return Err(SdkError::Conformance(
-                    "GetSubtitleCapabilities omitted capabilities".into(),
-                ));
-            }
-            Ok(())
-        }
+        PluginCategory::PLUGIN_CATEGORY_SUBTITLES => capabilities::subtitles(t, c).await,
         PluginCategory::PLUGIN_CATEGORY_PLAYBACK_ENRICHMENT => {
             media::enrichment(t, c, fixtures.trickplay.as_ref()).await
         }

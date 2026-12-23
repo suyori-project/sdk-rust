@@ -1029,6 +1029,7 @@ dependencies = [
  "buffa",
  "buffa-types",
  "connectrpc",
+ "futures-core",
  "http",
  "rustls",
  "semver",
