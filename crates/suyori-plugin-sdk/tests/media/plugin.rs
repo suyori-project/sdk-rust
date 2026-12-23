@@ -186,6 +186,7 @@ impl SubtitlesPluginService for MediaPlugin {
                 supported_formats: vec!["ass".into(), "srt".into()],
                 supports_file_hash_search: true,
                 supports_release_title_search: true,
+                supported_hash_algorithms: vec!["example_hash".into()],
                 ..Default::default()
             }),
             ..Default::default()

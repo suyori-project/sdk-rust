@@ -22,3 +22,6 @@ thiserror = { workspace = true }
 tokio = { workspace = true }
 tracing = { workspace = true }
 webpki-roots = { workspace = true }
+
+[dev-dependencies]
+futures-core = "0.3"

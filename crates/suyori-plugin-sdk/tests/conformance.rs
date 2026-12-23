@@ -15,13 +15,26 @@ use suyori_plugin_sdk::suyori_contracts::connectrpc::{
 use suyori_plugin_sdk::suyori_contracts::suyori::common::v1::MediaDomain;
 use suyori_plugin_sdk::suyori_contracts::suyori::plugin::v1::{
     BatchGetMediaMetadataRequest, BatchGetMediaMetadataResponse, BatchResolveIdsRequest,
-    BatchResolveIdsResponse, GetDatasetRevisionRequest, GetDatasetRevisionResponse,
-    GetEpisodesMetadataRequest, GetEpisodesMetadataResponse, GetMappingCapabilitiesRequest,
-    GetMappingCapabilitiesResponse, GetMediaMetadataRequest, GetMediaMetadataResponse,
-    GetMetadataCapabilitiesRequest, GetMetadataCapabilitiesResponse, MappingPluginService,
-    MappingPluginServiceExt, MetadataPluginService, MetadataPluginServiceExt, PluginCategory,
-    PluginManifest, RateLimitBucket, ResolveIdsRequest, ResolveIdsResponse,
-    SearchMediaMetadataRequest, SearchMediaMetadataResponse,
+    BatchResolveIdsResponse, DeleteRemoteEntriesRequest, DeleteRemoteEntriesResponse,
+    ExchangeTrackerOAuthRequest, ExchangeTrackerOAuthResponse, FetchSubtitleRequest,
+    FetchSubtitleResponse, GetActivityWatermarkRequest, GetActivityWatermarkResponse,
+    GetDatasetRevisionRequest, GetDatasetRevisionResponse, GetEpisodesMetadataRequest,
+    GetEpisodesMetadataResponse, GetLibraryCapabilitiesRequest, GetLibraryCapabilitiesResponse,
+    GetMappingCapabilitiesRequest, GetMappingCapabilitiesResponse, GetMediaMetadataRequest,
+    GetMediaMetadataResponse, GetMetadataCapabilitiesRequest, GetMetadataCapabilitiesResponse,
+    GetRecommendationCapabilitiesRequest, GetRecommendationCapabilitiesResponse,
+    GetRecommendationsRequest, GetRecommendationsResponse, GetSubtitleCapabilitiesRequest,
+    GetSubtitleCapabilitiesResponse, LibraryCapabilities, LibraryPluginService,
+    LibraryPluginServiceExt, ListRemoteDeltaRequest, ListRemoteDeltaResponse,
+    ListRemoteEntriesRequest, ListRemoteEntriesResponse, MappingPluginService,
+    MappingPluginServiceExt, MetadataCapabilities, MetadataPluginService, MetadataPluginServiceExt,
+    PluginCategory, PluginManifest, RateLimitBucket, RecommendationCapabilities,
+    RecommendationPluginService, RecommendationPluginServiceExt, RefreshTrackerOAuthRequest,
+    RefreshTrackerOAuthResponse, ResolveIdsRequest, ResolveIdsResponse, SearchMediaMetadataRequest,
+    SearchMediaMetadataResponse, SearchSubtitlesRequest, SearchSubtitlesResponse,
+    StartTrackerOAuthRequest, StartTrackerOAuthResponse, SubtitleCapabilities,
+    SubtitlesPluginService, SubtitlesPluginServiceExt, UpsertRemoteEntriesRequest,
+    UpsertRemoteEntriesResponse,
 };
 use suyori_plugin_sdk::{
     ConfigValidation, HealthReport, ManifestBuilder, PluginLifecycle, PluginServer, bind_axum,
@@ -107,7 +120,11 @@ impl MetadataPluginService for DummyMetadataPlugin {
     ) -> ServiceResult<impl Encodable<GetMetadataCapabilitiesResponse> + Send + use<'a>> {
         Ok(Response::new(GetMetadataCapabilitiesResponse {
             capabilities: suyori_plugin_sdk::suyori_contracts::buffa::MessageField::some(
-                Default::default(),
+                MetadataCapabilities {
+                    native_id_provider: "example_meta".into(),
+                    supported_id_providers: vec!["example_meta".into()],
+                    ..Default::default()
+                },
             ),
             ..Default::default()
         }))
@@ -406,4 +423,330 @@ fn secret_reader_trims_and_redacts_debug() {
     assert_eq!(format!("{secret:?}"), "SecretString([REDACTED])");
 
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[derive(Clone)]
+struct CapabilityPlugin {
+    manifest: PluginManifest,
+    library_caps: Option<LibraryCapabilities>,
+    metadata_caps: Option<MetadataCapabilities>,
+    recommendation_caps: Option<RecommendationCapabilities>,
+    subtitle_caps: Option<SubtitleCapabilities>,
+}
+
+impl CapabilityPlugin {
+    fn for_category(id: &str, category: PluginCategory) -> Self {
+        let manifest = ManifestBuilder::new(id, "Capability Probe", "0.1.0", "MIT")
+            .category(category)
+            .domain(MediaDomain::MEDIA_DOMAIN_ANIME)
+            .build()
+            .expect("valid manifest");
+        Self {
+            manifest,
+            library_caps: None,
+            metadata_caps: None,
+            recommendation_caps: None,
+            subtitle_caps: None,
+        }
+    }
+}
+
+impl PluginLifecycle for CapabilityPlugin {
+    fn manifest(&self) -> &PluginManifest {
+        &self.manifest
+    }
+
+    async fn health_check(&self) -> HealthReport {
+        HealthReport::healthy("ready")
+    }
+}
+
+impl LibraryPluginService for CapabilityPlugin {
+    async fn get_library_capabilities<'a>(
+        &'a self,
+        _ctx: RequestContext,
+        _req: ServiceRequest<'_, GetLibraryCapabilitiesRequest>,
+    ) -> ServiceResult<impl Encodable<GetLibraryCapabilitiesResponse> + Send + use<'a>> {
+        Ok(Response::new(GetLibraryCapabilitiesResponse {
+            capabilities: self.library_caps.clone().into(),
+            ..Default::default()
+        }))
+    }
+    async fn list_remote_entries<'a>(
+        &'a self,
+        _ctx: RequestContext,
+        _req: ServiceRequest<'_, ListRemoteEntriesRequest>,
+    ) -> ServiceResult<impl Encodable<ListRemoteEntriesResponse> + Send + use<'a>> {
+        Ok(Response::new(ListRemoteEntriesResponse::default()))
+    }
+    async fn list_remote_delta<'a>(
+        &'a self,
+        _ctx: RequestContext,
+        _req: ServiceRequest<'_, ListRemoteDeltaRequest>,
+    ) -> ServiceResult<impl Encodable<ListRemoteDeltaResponse> + Send + use<'a>> {
+        Ok(Response::new(ListRemoteDeltaResponse::default()))
+    }
+    async fn upsert_remote_entries<'a>(
+        &'a self,
+        _ctx: RequestContext,
+        _req: ServiceRequest<'_, UpsertRemoteEntriesRequest>,
+    ) -> ServiceResult<impl Encodable<UpsertRemoteEntriesResponse> + Send + use<'a>> {
+        Ok(Response::new(UpsertRemoteEntriesResponse::default()))
+    }
+    async fn delete_remote_entries<'a>(
+        &'a self,
+        _ctx: RequestContext,
+        _req: ServiceRequest<'_, DeleteRemoteEntriesRequest>,
+    ) -> ServiceResult<impl Encodable<DeleteRemoteEntriesResponse> + Send + use<'a>> {
+        Ok(Response::new(DeleteRemoteEntriesResponse::default()))
+    }
+    async fn start_tracker_o_auth<'a>(
+        &'a self,
+        _ctx: RequestContext,
+        _req: ServiceRequest<'_, StartTrackerOAuthRequest>,
+    ) -> ServiceResult<impl Encodable<StartTrackerOAuthResponse> + Send + use<'a>> {
+        Err::<Response<StartTrackerOAuthResponse>, _>(ConnectError::unimplemented("unused"))
+    }
+    async fn exchange_tracker_o_auth<'a>(
+        &'a self,
+        _ctx: RequestContext,
+        _req: ServiceRequest<'_, ExchangeTrackerOAuthRequest>,
+    ) -> ServiceResult<impl Encodable<ExchangeTrackerOAuthResponse> + Send + use<'a>> {
+        Err::<Response<ExchangeTrackerOAuthResponse>, _>(ConnectError::unimplemented("unused"))
+    }
+    async fn refresh_tracker_o_auth<'a>(
+        &'a self,
+        _ctx: RequestContext,
+        _req: ServiceRequest<'_, RefreshTrackerOAuthRequest>,
+    ) -> ServiceResult<impl Encodable<RefreshTrackerOAuthResponse> + Send + use<'a>> {
+        Err::<Response<RefreshTrackerOAuthResponse>, _>(ConnectError::unimplemented("unused"))
+    }
+    async fn get_activity_watermark<'a>(
+        &'a self,
+        _ctx: RequestContext,
+        _req: ServiceRequest<'_, GetActivityWatermarkRequest>,
+    ) -> ServiceResult<impl Encodable<GetActivityWatermarkResponse> + Send + use<'a>> {
+        Ok(Response::new(GetActivityWatermarkResponse::default()))
+    }
+}
+
+impl MetadataPluginService for CapabilityPlugin {
+    async fn get_metadata_capabilities<'a>(
+        &'a self,
+        _ctx: RequestContext,
+        _req: ServiceRequest<'_, GetMetadataCapabilitiesRequest>,
+    ) -> ServiceResult<impl Encodable<GetMetadataCapabilitiesResponse> + Send + use<'a>> {
+        Ok(Response::new(GetMetadataCapabilitiesResponse {
+            capabilities: self.metadata_caps.clone().into(),
+            ..Default::default()
+        }))
+    }
+    async fn get_media_metadata<'a>(
+        &'a self,
+        _ctx: RequestContext,
+        _req: ServiceRequest<'_, GetMediaMetadataRequest>,
+    ) -> ServiceResult<impl Encodable<GetMediaMetadataResponse> + Send + use<'a>> {
+        Err::<Response<GetMediaMetadataResponse>, _>(ConnectError::not_found("unused"))
+    }
+    async fn batch_get_media_metadata<'a>(
+        &'a self,
+        _ctx: RequestContext,
+        _req: ServiceRequest<'_, BatchGetMediaMetadataRequest>,
+    ) -> ServiceResult<impl Encodable<BatchGetMediaMetadataResponse> + Send + use<'a>> {
+        Ok(Response::new(BatchGetMediaMetadataResponse::default()))
+    }
+    async fn get_episodes_metadata<'a>(
+        &'a self,
+        _ctx: RequestContext,
+        _req: ServiceRequest<'_, GetEpisodesMetadataRequest>,
+    ) -> ServiceResult<impl Encodable<GetEpisodesMetadataResponse> + Send + use<'a>> {
+        Ok(Response::new(GetEpisodesMetadataResponse::default()))
+    }
+    async fn search_media_metadata<'a>(
+        &'a self,
+        _ctx: RequestContext,
+        _req: ServiceRequest<'_, SearchMediaMetadataRequest>,
+    ) -> ServiceResult<impl Encodable<SearchMediaMetadataResponse> + Send + use<'a>> {
+        Ok(Response::new(SearchMediaMetadataResponse::default()))
+    }
+}
+
+impl RecommendationPluginService for CapabilityPlugin {
+    async fn get_recommendation_capabilities<'a>(
+        &'a self,
+        _ctx: RequestContext,
+        _req: ServiceRequest<'_, GetRecommendationCapabilitiesRequest>,
+    ) -> ServiceResult<impl Encodable<GetRecommendationCapabilitiesResponse> + Send + use<'a>> {
+        Ok(Response::new(GetRecommendationCapabilitiesResponse {
+            capabilities: self.recommendation_caps.clone().into(),
+            ..Default::default()
+        }))
+    }
+    async fn get_recommendations<'a>(
+        &'a self,
+        _ctx: RequestContext,
+        _req: ServiceRequest<'_, GetRecommendationsRequest>,
+    ) -> ServiceResult<impl Encodable<GetRecommendationsResponse> + Send + use<'a>> {
+        Ok(Response::new(GetRecommendationsResponse::default()))
+    }
+}
+
+impl SubtitlesPluginService for CapabilityPlugin {
+    async fn get_subtitle_capabilities<'a>(
+        &'a self,
+        _ctx: RequestContext,
+        _req: ServiceRequest<'_, GetSubtitleCapabilitiesRequest>,
+    ) -> ServiceResult<impl Encodable<GetSubtitleCapabilitiesResponse> + Send + use<'a>> {
+        Ok(Response::new(GetSubtitleCapabilitiesResponse {
+            capabilities: self.subtitle_caps.clone().into(),
+            ..Default::default()
+        }))
+    }
+    async fn search_subtitles<'a>(
+        &'a self,
+        _ctx: RequestContext,
+        _req: ServiceRequest<'_, SearchSubtitlesRequest>,
+    ) -> ServiceResult<impl Encodable<SearchSubtitlesResponse> + Send + use<'a>> {
+        Ok(Response::new(SearchSubtitlesResponse::default()))
+    }
+    async fn fetch_subtitle<'a>(
+        &'a self,
+        _ctx: RequestContext,
+        _req: ServiceRequest<'_, FetchSubtitleRequest>,
+    ) -> ServiceResult<impl Encodable<FetchSubtitleResponse> + Send + use<'a>> {
+        Err::<Response<FetchSubtitleResponse>, _>(ConnectError::not_found("unused"))
+    }
+}
+
+#[tokio::test]
+async fn capability_declarations_are_enforced_for_library_metadata_recommendation_and_subtitles() {
+    // Library: missing native_id_provider and supported_id_providers fail; valid passes.
+    let mut lib =
+        CapabilityPlugin::for_category("lib_caps", PluginCategory::PLUGIN_CATEGORY_LIBRARY);
+    let err = assert_plugin_conformance(
+        PluginServer::with_lifecycle(lib.clone())
+            .register(|r| LibraryPluginServiceExt::register(Arc::new(lib.clone()), r))
+            .into_router(),
+    )
+    .await
+    .unwrap_err();
+    assert!(err.to_string().contains("omitted capabilities"), "{err}");
+
+    lib.library_caps = Some(LibraryCapabilities {
+        native_id_provider: "example_id".into(),
+        ..Default::default()
+    });
+    let err = assert_plugin_conformance(
+        PluginServer::with_lifecycle(lib.clone())
+            .register(|r| LibraryPluginServiceExt::register(Arc::new(lib.clone()), r))
+            .into_router(),
+    )
+    .await
+    .unwrap_err();
+    assert!(err.to_string().contains("supported_id_providers"), "{err}");
+
+    lib.library_caps = Some(LibraryCapabilities {
+        native_id_provider: "example_id".into(),
+        supported_id_providers: vec!["example_id".into(), "example_id".into()],
+        ..Default::default()
+    });
+    let err = assert_plugin_conformance(
+        PluginServer::with_lifecycle(lib.clone())
+            .register(|r| LibraryPluginServiceExt::register(Arc::new(lib.clone()), r))
+            .into_router(),
+    )
+    .await
+    .unwrap_err();
+    assert!(err.to_string().contains("duplicate entry"), "{err}");
+
+    lib.library_caps = Some(LibraryCapabilities {
+        native_id_provider: "example_id".into(),
+        supported_id_providers: vec!["example_id".into(), "alt_id".into()],
+        ..Default::default()
+    });
+    assert_plugin_conformance(
+        PluginServer::with_lifecycle(lib.clone())
+            .register(|r| LibraryPluginServiceExt::register(Arc::new(lib), r))
+            .into_router(),
+    )
+    .await
+    .expect("valid library capabilities should pass");
+
+    // Metadata: requires normalized native_id_provider.
+    let mut meta =
+        CapabilityPlugin::for_category("meta_caps", PluginCategory::PLUGIN_CATEGORY_METADATA);
+    meta.metadata_caps = Some(MetadataCapabilities {
+        native_id_provider: "BadCase".into(),
+        ..Default::default()
+    });
+    let err = assert_plugin_conformance(
+        PluginServer::with_lifecycle(meta.clone())
+            .register(|r| MetadataPluginServiceExt::register(Arc::new(meta), r))
+            .into_router(),
+    )
+    .await
+    .unwrap_err();
+    assert!(err.to_string().contains("normalized lowercase"), "{err}");
+
+    // Recommendation: requires supported_seed_id_providers when supports_seed_media is true.
+    let mut rec =
+        CapabilityPlugin::for_category("rec_caps", PluginCategory::PLUGIN_CATEGORY_RECOMMENDATION);
+    rec.recommendation_caps = Some(RecommendationCapabilities {
+        supports_seed_media: true,
+        ..Default::default()
+    });
+    let err = assert_plugin_conformance(
+        PluginServer::with_lifecycle(rec.clone())
+            .register(|r| RecommendationPluginServiceExt::register(Arc::new(rec.clone()), r))
+            .into_router(),
+    )
+    .await
+    .unwrap_err();
+    assert!(
+        err.to_string().contains("supported_seed_id_providers"),
+        "{err}"
+    );
+
+    rec.recommendation_caps = Some(RecommendationCapabilities {
+        supports_seed_media: false,
+        ..Default::default()
+    });
+    assert_plugin_conformance(
+        PluginServer::with_lifecycle(rec.clone())
+            .register(|r| RecommendationPluginServiceExt::register(Arc::new(rec), r))
+            .into_router(),
+    )
+    .await
+    .expect("recommendation without seed media may omit seed ID providers");
+
+    // Subtitles: requires supported_hash_algorithms when supports_file_hash_search is true.
+    let mut sub =
+        CapabilityPlugin::for_category("sub_caps", PluginCategory::PLUGIN_CATEGORY_SUBTITLES);
+    sub.subtitle_caps = Some(SubtitleCapabilities {
+        supports_file_hash_search: true,
+        ..Default::default()
+    });
+    let err = assert_plugin_conformance(
+        PluginServer::with_lifecycle(sub.clone())
+            .register(|r| SubtitlesPluginServiceExt::register(Arc::new(sub.clone()), r))
+            .into_router(),
+    )
+    .await
+    .unwrap_err();
+    assert!(
+        err.to_string().contains("supported_hash_algorithms"),
+        "{err}"
+    );
+
+    sub.subtitle_caps = Some(SubtitleCapabilities {
+        supports_file_hash_search: false,
+        ..Default::default()
+    });
+    assert_plugin_conformance(
+        PluginServer::with_lifecycle(sub.clone())
+            .register(|r| SubtitlesPluginServiceExt::register(Arc::new(sub), r))
+            .into_router(),
+    )
+    .await
+    .expect("subtitles without hash search may omit hash algorithms");
 }
