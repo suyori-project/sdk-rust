@@ -44,6 +44,7 @@ impl Default for MediaPlugin {
         Self {
             manifest: ManifestBuilder::new("media_test", "Media test", "0.1.0", "MIT")
                 .category(PLUGIN_CATEGORY_SOURCE)
+                .category(PLUGIN_CATEGORY_SUBTITLES)
                 .category(PLUGIN_CATEGORY_PLAYBACK_ENRICHMENT)
                 .category(PLUGIN_CATEGORY_PLAYBACK_TRANSFORM)
                 .build()
@@ -89,6 +90,7 @@ impl MediaPlugin {
         let plugin = Arc::new(self.clone());
         PluginServer::with_lifecycle(self.clone())
             .register(|r| SourcePluginServiceExt::register(plugin.clone(), r))
+            .register(|r| SubtitlesPluginServiceExt::register(plugin.clone(), r))
             .register(|r| PlaybackEnrichmentPluginServiceExt::register(plugin.clone(), r))
             .register(|r| PlaybackTransformPluginServiceExt::register(plugin, r))
     }
@@ -173,7 +175,47 @@ impl SourcePluginService for MediaPlugin {
     unused!(resolve_stream, ResolveStreamRequest, ResolveStreamResponse);
 }
 
+impl SubtitlesPluginService for MediaPlugin {
+    async fn get_subtitle_capabilities<'a>(
+        &'a self,
+        _: RequestContext,
+        _: ServiceRequest<'_, GetSubtitleCapabilitiesRequest>,
+    ) -> ServiceResult<impl Encodable<GetSubtitleCapabilitiesResponse> + Send + use<'a>> {
+        Ok(Response::new(GetSubtitleCapabilitiesResponse {
+            capabilities: MessageField::some(SubtitleCapabilities {
+                supported_formats: vec!["ass".into(), "srt".into()],
+                supports_file_hash_search: true,
+                supports_release_title_search: true,
+                ..Default::default()
+            }),
+            ..Default::default()
+        }))
+    }
+
+    unused!(
+        search_subtitles,
+        SearchSubtitlesRequest,
+        SearchSubtitlesResponse
+    );
+    unused!(fetch_subtitle, FetchSubtitleRequest, FetchSubtitleResponse);
+}
+
 impl PlaybackEnrichmentPluginService for MediaPlugin {
+    async fn get_enrichment_capabilities<'a>(
+        &'a self,
+        _: RequestContext,
+        _: ServiceRequest<'_, GetEnrichmentCapabilitiesRequest>,
+    ) -> ServiceResult<impl Encodable<GetEnrichmentCapabilitiesResponse> + Send + use<'a>> {
+        Ok(Response::new(GetEnrichmentCapabilitiesResponse {
+            capabilities: MessageField::some(EnrichmentCapabilities {
+                supports_segments: true,
+                supports_trickplay: self.sheet.is_some(),
+                ..Default::default()
+            }),
+            ..Default::default()
+        }))
+    }
+
     async fn get_playback_segments<'a>(
         &'a self,
         _: RequestContext,
