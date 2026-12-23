@@ -7,8 +7,8 @@ use std::time::SystemTime;
 use suyori_contracts::connectrpc::client::{ClientConfig, ClientTransport};
 use suyori_contracts::connectrpc::{ConnectError, ErrorCode, http_body::Body};
 use suyori_contracts::suyori::plugin::v1::{
-    GetPlaybackSegmentsRequest, GetSourceCapabilitiesRequest, GetTransformCapabilitiesRequest,
-    GetTrickplayRequest, PlaybackEnrichmentPluginServiceClient,
+    GetEnrichmentCapabilitiesRequest, GetPlaybackSegmentsRequest, GetSourceCapabilitiesRequest,
+    GetTransformCapabilitiesRequest, GetTrickplayRequest, PlaybackEnrichmentPluginServiceClient,
     PlaybackTransformPluginServiceClient, PluginCategory, PrewarmCandidateRequest,
     PrewarmCandidateResponse, ReleaseSourceSessionRequest, SourcePluginServiceClient,
     StartTransformSessionRequest, StopTransformSessionRequest,
@@ -151,6 +151,15 @@ where
     <T::ResponseBody as Body>::Error: Into<Box<dyn std::error::Error + Send + Sync>>,
 {
     let client = PlaybackEnrichmentPluginServiceClient::new(transport, config);
+    let _caps = client
+        .get_enrichment_capabilities(GetEnrichmentCapabilitiesRequest::default())
+        .await
+        .map_err(|e| rpc_error("GetEnrichmentCapabilities", e))?
+        .into_view()
+        .to_owned_message()
+        .capabilities
+        .into_option()
+        .ok_or_else(|| invalid("GetEnrichmentCapabilities omitted capabilities"))?;
     if let Err(e) = client
         .get_playback_segments(GetPlaybackSegmentsRequest::default())
         .await

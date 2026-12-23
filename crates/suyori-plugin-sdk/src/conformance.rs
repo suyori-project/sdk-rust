@@ -23,12 +23,12 @@ use suyori_contracts::suyori::plugin::v1::{
     GetManifestResponseView, GetMappingCapabilitiesRequest, GetMetadataCapabilitiesRequest,
     GetNotificationCapabilitiesRequest, GetPresenceCapabilitiesRequest, GetRateLimitStatusRequest,
     GetRecommendationCapabilitiesRequest, GetReleaseIntelligenceCapabilitiesRequest,
-    GetStorageCapabilitiesRequest, HealthCheckRequest, IdentityPluginServiceClient,
-    ImportExportPluginServiceClient, IndexerPluginServiceClient, LibraryPluginServiceClient,
-    ListCatalogDefinitionsRequest, MappingPluginServiceClient, MetadataPluginServiceClient,
-    NotificationsPluginServiceClient, PluginCategory, PluginServiceClient,
-    PresencePluginServiceClient, RecommendationPluginServiceClient,
-    ReleaseIntelligencePluginServiceClient, SearchSubtitlesRequest, StoragePluginServiceClient,
+    GetStorageCapabilitiesRequest, GetSubtitleCapabilitiesRequest, HealthCheckRequest,
+    IdentityPluginServiceClient, ImportExportPluginServiceClient, IndexerPluginServiceClient,
+    LibraryPluginServiceClient, ListCatalogDefinitionsRequest, MappingPluginServiceClient,
+    MetadataPluginServiceClient, NotificationsPluginServiceClient, PluginCategory,
+    PluginServiceClient, PresencePluginServiceClient, RecommendationPluginServiceClient,
+    ReleaseIntelligencePluginServiceClient, StoragePluginServiceClient,
     SubtitlesPluginServiceClient, ValidateConfigRequest,
 };
 
@@ -319,16 +319,18 @@ where
             .map(|_| ())
             .map_err(|err| category_probe_err(category, "GetStorageCapabilities", err)),
         PluginCategory::PLUGIN_CATEGORY_SUBTITLES => {
-            match SubtitlesPluginServiceClient::new(t, c)
-                .search_subtitles(SearchSubtitlesRequest::default())
+            let resp = SubtitlesPluginServiceClient::new(t, c)
+                .get_subtitle_capabilities(GetSubtitleCapabilitiesRequest::default())
                 .await
-            {
-                Ok(_) => Ok(()),
-                Err(err) if err.code == ErrorCode::Unimplemented => {
-                    Err(category_probe_err(category, "SearchSubtitles", err))
-                }
-                Err(_) => Ok(()),
+                .map_err(|err| category_probe_err(category, "GetSubtitleCapabilities", err))?
+                .into_view()
+                .to_owned_message();
+            if !resp.capabilities.is_set() {
+                return Err(SdkError::Conformance(
+                    "GetSubtitleCapabilities omitted capabilities".into(),
+                ));
             }
+            Ok(())
         }
         PluginCategory::PLUGIN_CATEGORY_PLAYBACK_ENRICHMENT => {
             media::enrichment(t, c, fixtures.trickplay.as_ref()).await
